@@ -341,6 +341,12 @@ table.acad th{background:#F3F4F6;font-weight:700}
           <button data-len="medium" class="on">Medium<br><small style="font-weight:500;opacity:.7">~6 pages</small></button>
           <button data-len="long">Long<br><small style="font-weight:500;opacity:.7">~10 pages</small></button>
         </div>
+        <div class="hint" style="margin:10px 0 6px">Sources</div>
+        <div class="seg c2" id="refSeg">
+          <button type="button" data-ref="strict" class="on">Verified only</button>
+          <button type="button" data-ref="open">Include unverified</button>
+        </div>
+        <div class="hint">"Include unverified" adds real sources the AI knows, marked so you can check them.</div>
         <textarea id="fNotes" class="inp" rows="4" style="margin-top:10px;resize:vertical" placeholder="Optional: main points, course context, things your doctor/teacher asked for, examples to include..."></textarea>
         <div class="hint">The more you write here, the less generic the report will be.</div>
       </div>
@@ -436,6 +442,7 @@ const state = {
   date: "1/??/2027",
   simple: true,
   hc: "black",
+  refs: "strict",
   font: "normal",
   lang: "en",
   fmt: "docx",
@@ -800,7 +807,7 @@ function buildAdvancedPrompt(){
       const g = SEC_GUIDE[s.custom ? "custom" : s.id] || SEC_GUIDE.custom;
       const w = targets[s.id] ? " (about "+targets[s.id]+" words)" : "";
       if(s.id==="abstract") L.push("- Abstract (unnumbered)"+w+": "+g);
-      else if(s.id==="refs"){ n++; L.push(n+". "+s.label+": "+"List 5 to 8 entries, each written exactly as \"[Add verified source: specific topic]\". Never invent real-looking references."); }
+      else if(s.id==="refs"){ n++; L.push(n+". "+s.label+": "+(state.refs==="open" ? "List 5 to 8 sources that you believe really exist and fit the topic, even if you cannot fully verify them. End every entry you have not confirmed with \"(not verified)\". Leave out any detail (year, pages, DOI, link) you are not sure of. Never make up a source." : "List 5 to 8 entries, each written exactly as \"[Add verified source: specific topic]\". Never invent real-looking references.")); }
       else { n++; L.push(n+". "+s.label+w+": "+g+(s.custom ? " Topic: "+s.label+"." : "")); }
     });
   } else L.push("(No body sections selected.)");
@@ -834,7 +841,7 @@ function buildAdvancedPrompt(){
   L.push("=== 7. FORMATTING & ANTI-HALLUCINATION RULES ===");
   L.push("- Use natural academic flow with concise paragraphs. Do not add sections that are not listed above.");
   if(isOn("analysis")) L.push("- Include exactly one clean, plain, black-bordered comparison table under \"Analysis & Comparison Table\" (header row white or #F3F4F6, bold black text).");
-  L.push("- NEVER invent citations, authors, paper titles, journals, statistics, quotes or DOIs. Wherever a source is needed, write \"[Add verified source: specific topic]\". Do not put in-text citations like (Smith, 2020).");
+  L.push(state.refs==="open" ? "- Sources you cannot fully verify ARE allowed in the References section if you believe they are real; mark each one \"(not verified)\". NEVER invent sources, authors, titles, statistics, quotes or DOIs. Do not put in-text citations like (Smith, 2020)." : "- NEVER invent citations, authors, paper titles, journals, statistics, quotes or DOIs. Wherever a source is needed, write \"[Add verified source: specific topic]\". Do not put in-text citations like (Smith, 2020).");
   L.push("- If you are unsure about a fact, state it cautiously or leave a bracketed placeholder instead of guessing.");
   L.push("- Output only the finished report. No introduction like \"Sure, here is your report\", no explanations about your process, no closing remarks or offers of more help.");
   return L.join("\n");
@@ -974,6 +981,14 @@ function init(){
     const b = e.target.closest("button[data-hc]"); if(!b) return;
     state.hc = b.dataset.hc;
     document.querySelectorAll("#hcSeg button").forEach(x => x.classList.toggle("on", x === b));
+    refresh();
+  });
+
+  // sources
+  $("refSeg").addEventListener("click", e => {
+    const b = e.target.closest("button[data-ref]"); if(!b) return;
+    state.refs = b.dataset.ref;
+    document.querySelectorAll("#refSeg button").forEach(x => x.classList.toggle("on", x === b));
     refresh();
   });
 
